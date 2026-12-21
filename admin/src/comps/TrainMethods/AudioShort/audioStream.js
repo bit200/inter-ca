@@ -12,8 +12,10 @@ function getWsUrl() {
     return base.replace(/^http/, 'ws') + '/audio-stream';
 }
 
-export function startAudioStream({ audioHash, userId, token }) {
+export function startAudioStream({ audioHash, userId, token, onError, onStatus }) {
     completePromise = new Promise(resolve => { completeResolve = resolve; });
+    const resolveStream = completeResolve;
+    let finished = false;
     pendingChunks = [];
     stopRequested = false;
     socket = new WebSocket(getWsUrl());
@@ -29,22 +31,43 @@ export function startAudioStream({ audioHash, userId, token }) {
 
     socket.onmessage = (event) => {
         const msg = JSON.parse(event.data);
+        if (['ready', 'warning'].includes(msg.type) && onStatus) {
+            onStatus(msg);
+        }
         if (msg.type === 'complete') {
-            completeResolve && completeResolve(msg);
+            finished = true;
+            resolveStream(msg);
         }
         if (msg.type === 'aborted') {
             // сервер подтвердил, что запись в S3 не попала
-            completeResolve && completeResolve(null);
+            finished = true;
+            resolveStream(null);
+        }
+        if (msg.type === 'error') {
+            finished = true;
+            resolveStream(msg);
+            if (onError) {
+                onError(msg);
+            }
         }
     };
 
     socket.onerror = (err) => {
         console.error('audioStream error', err);
-        completeResolve && completeResolve(null);
+        finished = true;
+        resolveStream(null);
+        if (onError) {
+            onError({type: 'error', code: 'STORAGE_ERROR'});
+        }
     };
 
     socket.onclose = (event) => {
         console.log('audioStream closed', event.code, event.reason);
+        if (!finished && onError) {
+            onError({type: 'error', code: 'STORAGE_ERROR'});
+        }
+        finished = true;
+        resolveStream(null);
     };
 }
 
@@ -77,6 +100,15 @@ export function abortAudioStream(reason) {
     completeResolve && completeResolve(null);
 }
 
-export function waitForStreamComplete() {
-    return completePromise || Promise.resolve(null);
+export function waitForStreamComplete(timeoutMs = 30000) {
+    if (!completePromise) {
+        return Promise.resolve(null);
+    }
+    return new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(null), timeoutMs);
+        completePromise.then((result) => {
+            clearTimeout(timer);
+            resolve(result);
+        });
+    });
 }

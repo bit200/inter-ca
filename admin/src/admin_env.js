@@ -2,12 +2,16 @@
 
 global.is_local = /localhost|192\.168\./.test(window.location.host) ? 1 : 0;
 
-let local = 'http://' + window.location.hostname + ':6057';
+// Overridable per machine via REACT_APP_API_PORT / REACT_APP_MULTER_PORT in
+// .env.local (gitignored) - avoids collisions with e.g. a local SSH tunnel
+// bound to the default ports.
+let API_PORT = process.env.REACT_APP_API_PORT || 6057;
+let local = 'http://' + window.location.hostname + ':' + API_PORT;
 let isAqa = /aqa\./gi.test(window.location.hostname)
 let isKedu = /itkedu\./gi.test(window.location.hostname)
 // let local = 'http://212.8.247.141:6057'
 // local = 'https://api-razvitie.itrum.ru'
-local = 'http://localhost:6057'
+local = 'http://localhost:' + API_PORT
 
 let isDemo = window.location.href.indexOf('demo.') > -1;
 let isAcademy = window.location.href.indexOf('itk.academy') > -1;
@@ -64,7 +68,7 @@ if (global?.is_local) {
 // prod: /upload/ — multer внутри itk-platform-en (тот же бэкенд, что и /api/v1/,
 // см. servers.prod выше), проксируется nginx-инклюдом с /upload/ префиксом.
 let videoUploaders = {
-    local: 'http://localhost:1111',
+    local: 'http://localhost:' + (process.env.REACT_APP_MULTER_PORT || 1111),
     staging: 'https://staging-api-razvitie.itk.academy/uploader',
     prod: window.location.origin + '/upload',
     def: 'https://uploader.itconsult-web.ru',

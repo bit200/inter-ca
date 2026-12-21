@@ -69,6 +69,18 @@ function meaningful(text) {
 // объект - текста ошибки нет вовсе, и человек видел «Неизвестная ошибка».
 export const NO_RESPONSE_MESSAGE = 'сервер не ответил, запись не сохранена';
 
+export async function checkVideoUpload({domain, token, file, XHR = XMLHttpRequest}) {
+    const policy = await request({method: 'GET', url: `${domain}/api/video/upload-policy`, token, XHR});
+    if (!['primary', 'backup'].includes(policy.storage) || !Number.isSafeInteger(policy.maxBytes) || policy.maxBytes < 1) {
+        throw new Error('Не удалось проверить условия загрузки видео');
+    }
+    if (policy.storage === 'backup' && file.size > policy.maxBytes) {
+        const limitMb = Math.floor(policy.maxBytes / (1024 * 1024));
+        throw new Error(`Основное хранилище временно недоступно. Резервное принимает видео до ${limitMb} МиБ`);
+    }
+    return policy;
+}
+
 export function startVideoProcess({domain, token, file, user, mode = DEFAULT_MODE, onUploadProgress, XHR = XMLHttpRequest}) {
     const formData = new FormData();
     // Текстовые поля до файла: так они точно разобраны к моменту приёма файла.
@@ -107,6 +119,9 @@ export function buildS3UploadInfo({job, name, duration}) {
     };
     if (job.bucket) {
         info.bucket = job.bucket;
+    }
+    if (job.storage) {
+        info.storage = job.storage;
     }
     return info;
 }

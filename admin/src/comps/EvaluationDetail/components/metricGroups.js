@@ -12,7 +12,7 @@ import { getByPath } from './adviceLogic';
 export function buildMetricRanges(schemas) {
     const ranges = {};
     schemas.forEach(s => {
-        if (!s.key || s.min == null || s.max == null) return;
+        if (!s.key || s.details || s.min == null || s.max == null) return;
         ranges[s.key] = { min: s.min, max: s.max };
     });
     return ranges;

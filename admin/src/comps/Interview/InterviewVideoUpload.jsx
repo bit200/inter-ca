@@ -1,6 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import Perc from '../Suggest/Perc';
-import {startVideoProcess, buildJobAttachInfo, uploadVideoState, uploadErrorMessage, reportUploadEvent, uploadVideoFromResponse, NO_RESPONSE_MESSAGE} from '../videoProcessUpload';
+import {checkVideoUpload, startVideoProcess, buildJobAttachInfo, uploadVideoState, uploadErrorMessage, reportUploadEvent, uploadVideoFromResponse, NO_RESPONSE_MESSAGE} from '../videoProcessUpload';
+import VideoBackupNotice from '../VideoBackupNotice';
 import {isFileDrag, pickDroppedFile, shouldShowVideoDropzone} from '../videoDropzone';
 import VideoPreview from './VideoPreview/VideoPreview';
 import useVideoPreview from './useVideoPreview';
@@ -33,6 +34,7 @@ export default function InterviewVideoUpload({interviewId, videoUploadId, videoL
     let [progress, setProgress] = useState(0);
     let [stage, setStage] = useState('');
     let [err, setErr] = useState('');
+    let [storagePolicy, setStoragePolicy] = useState(null);
     let [dragOver, setDragOver] = useState(false);
     let [uploaded, setUploaded] = useState(null);
     // Пока запись по videoUploadId не дочитана, дропзону не показываем:
@@ -89,6 +91,7 @@ export default function InterviewVideoUpload({interviewId, videoUploadId, videoL
         setProgress(0);
         setStage('');
         setErr('');
+        setStoragePolicy(null);
 
         getDuration(picked, async (duration) => {
             let report = (event) => reportUploadEvent({interviewId, name: originalFileName, ...event});
@@ -107,6 +110,8 @@ export default function InterviewVideoUpload({interviewId, videoUploadId, videoL
             let token = user.get_token();
             reportedQuarter.current = 0;
             try {
+                const policy = await checkVideoUpload({domain, token, file: picked});
+                setStoragePolicy(policy);
                 setStage('upload');
                 report({event: 'started', fileSize, duration});
                 let started = await startVideoProcess({
@@ -121,6 +126,9 @@ export default function InterviewVideoUpload({interviewId, videoUploadId, videoL
                         }
                     },
                 });
+                if (started.storage) {
+                    setStoragePolicy({storage: started.storage, maxBytes: started.maxBytes});
+                }
                 setProgress(100);
                 report({event: 'sent', jobId: started.id});
 
@@ -174,6 +182,7 @@ export default function InterviewVideoUpload({interviewId, videoUploadId, videoL
     if (!stage && !shouldShowVideoDropzone({stage, videoLink})) return null;
 
     return <div className="interviewVideoUpload">
+        <VideoBackupNotice policy={storagePolicy}/>
         {stage === 'upload' && <>
             Загрузка файла: {progress}%. Не закрывайте страницу, пока файл не загрузится
             <Perc value={progress} height={3}/>

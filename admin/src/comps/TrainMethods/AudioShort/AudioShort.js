@@ -12,7 +12,10 @@ import MdPreview from "../../Suggest/MdPreview";
 import {stopAnyPlay} from "../../../App";
 import DebugLogs from "../../DebugLogs";
 import Check from "../../StarRating";
-import {startAudioStream, sendAudioChunk, stopAudioStream, abortAudioStream} from './audioStream';
+import {startAudioStream, sendAudioChunk, stopAudioStream, abortAudioStream, waitForStreamComplete} from './audioStream';
+import {createAudioHash} from './audioHash';
+import AudioStorageError from './AudioStorageError';
+import AudioStorageNotice from './AudioStorageNotice';
 import fixWebmDuration from 'fix-webm-duration';
 import {createSilenceWatcher, isEmptyRecording} from "./silenceCheck";
 import {questionSpeechText} from "../questionAudio";
@@ -36,7 +39,7 @@ let recStartCd = new Date().getTime();
 
 
 function getUserHash() {
-    return Math.round(new Date().getTime() / 1000);
+    return createAudioHash();
 }
 
 let lastUpdate = 0;
@@ -81,6 +84,8 @@ let AudioShort = forwardRef((props, ref) => {
     let [selectedNames, setSelectedNames] = useState({})
     let [initMic, setInitMic] = useState(false)
     let [noSoundErr, setNoSoundErr] = useState(false)
+    const [storageError, setStorageError] = useState(null);
+    const [storageStatus, setStorageStatus] = useState(null);
 
     let [status, setStatus] = useState('waitStart')
     let [text, setText] = useState('')
@@ -114,6 +119,14 @@ let AudioShort = forwardRef((props, ref) => {
             stopAnyPlay('unmount');
         }
     }, [])
+
+    useEffect(() => {
+        return () => {
+            if (storageError && storageError.url) {
+                URL.revokeObjectURL(storageError.url);
+            }
+        };
+    }, [storageError]);
 
 
     //trigger On change
@@ -306,6 +319,16 @@ console.log('LOOOG', 'COMPLETE');
         props.onStop && props.onStop();
     }
 
+    const onRecordStorageError = (url, details) => {
+        setStorageError({url, ...details});
+        setRecording(false);
+        setRecognizing(false);
+        setInitMic(false);
+        setCountDownBeforeStart(0);
+        setStatus('waitStart');
+        props.onStop && props.onStop();
+    };
+
     let countdownAudioStart = (ms, cb) => {
         setCountDownBeforeStart(ms)
         setTimeout(() => {
@@ -321,6 +344,8 @@ console.log('LOOOG', 'COMPLETE');
         setNoSoundErr(false)
         recognitionStart({
             startCb: () => {
+                setStorageError(null);
+                setStorageStatus(null);
                 console.log("qqqqq titlttl REC START 1");
                 updateUserHash();
                 props.onChangeHash && props.onChangeHash({audioHash})
@@ -341,6 +366,8 @@ console.log('LOOOG', 'COMPLETE');
             completeCb: onRecordComplete,
             onChange: props.onChange,
             onEmptyAudio: onRecordEmpty,
+            onStorageError: onRecordStorageError,
+            onStorageStatus: setStorageStatus,
             silenceAutoStopMS: opts.silenceAutoStopMS,
         })
     }
@@ -399,6 +426,9 @@ console.log('LOOOG', 'COMPLETE');
     return <div className={'audio-short rel '}
                 data-recognizing={recognizing ? 1 : 0}
                 data-recording={recording ? 1 : 0} data-exam={isExam ? 1 : 0}>
+
+        <AudioStorageError error={storageError}/>
+        <AudioStorageNotice status={storageStatus}/>
 
 
         <div className="tc w100 rel textwraps">
@@ -858,7 +888,7 @@ function encodePcmToWav(pcmChunks, sampleRate) {
     return new Blob([buffer], { type: 'audio/webm' });
 }
 
-export function recognitionStart({ startCb, completeCb, onChange, onEmptyAudio, silenceAutoStopMS }) {
+export function recognitionStart({ startCb, completeCb, onChange, onEmptyAudio, onStorageError, onStorageStatus, silenceAutoStopMS }) {
     let silenceWatcher = null;
 
     // Guard against a second concurrent recording: mediaRecorder/audioHash are
@@ -895,10 +925,19 @@ export function recognitionStart({ startCb, completeCb, onChange, onEmptyAudio, 
                 sampleRate: 16000,
             });
 
+            let streamFailure = null;
+
             startAudioStream({
                 audioHash,
                 userId: user.get_id(),
-                token: user.get_token()
+                token: user.get_token(),
+                onStatus: onStorageStatus,
+                onError: (error) => {
+                    streamFailure = error;
+                    if (mediaRecorder && mediaRecorder.state === 'recording') {
+                        recognitionStop();
+                    }
+                },
             });
 
             silenceWatcher = createSilenceWatcher(stream, {
@@ -926,7 +965,7 @@ export function recognitionStart({ startCb, completeCb, onChange, onEmptyAudio, 
                 // микрофон молчал всю запись - не отдаём пустую надиктовку дальше
                 const soundStats = silenceWatcher ? silenceWatcher.stop() : null;
                 silenceWatcher = null;
-                if (soundStats && isEmptyRecording({...soundStats, blobSize: rawBlob.size})) {
+                if (!streamFailure && soundStats && isEmptyRecording({...soundStats, blobSize: rawBlob.size})) {
                     console.log("qqqqq empty audio, nothing to send", soundStats);
                     // чанки уже ушли по сокету - просим сервер не класть их в S3
                     abortAudioStream('silence');
@@ -939,7 +978,17 @@ export function recognitionStart({ startCb, completeCb, onChange, onEmptyAudio, 
 
                 fixWebmDuration(rawBlob, durationMs, (fixedBlob) => {
                     const localUrl = URL.createObjectURL(fixedBlob);
-                    completeCb && completeCb(localUrl);
+                    waitForStreamComplete().then((result) => {
+                        if (!result || result.type === 'error') {
+                            if (onStorageError) {
+                                onStorageError(localUrl, result || {});
+                            }
+                            return;
+                        }
+                        if (completeCb) {
+                            completeCb(localUrl);
+                        }
+                    });
                 });
             };
 

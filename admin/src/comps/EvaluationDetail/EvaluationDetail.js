@@ -8,6 +8,7 @@ import ScoreStrip from "./components/ScoreStrip";
 import AdviceSection from "./components/AdviceSection";
 import ExplainSection from "./components/ExplainSection";
 import MentorReviewSection from "./components/MentorReviewSection";
+import RawMetrics from "./components/RawMetrics";
 import { scoreVerdict } from "./components/scoreVerdict";
 import { STATUS_LABEL, STATUS_COLOR } from "./evaluationStatus";
 
@@ -168,6 +169,7 @@ export default function EvaluationDetail() {
                     <div className={styles.heroActions}>
                         {/* Сюда ExplainSection порталом кладёт "Расшифровать оценку" */}
                         <div ref={setExplainSlot} className={styles.heroSlot}/>
+                        {ev.result && <RawMetrics result={result} schemas={metricSchemas}/>}
                         {hasOriginalAudio && (
                             <Button id="evaluate-play-original-audio" onClick={playOriginalAudio}
                                     disabled={loadingOriginalAudio}

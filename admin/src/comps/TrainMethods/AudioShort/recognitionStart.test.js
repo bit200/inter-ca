@@ -19,6 +19,7 @@ jest.mock('./audioStream', () => ({
     sendAudioChunk: () => null,
     stopAudioStream: jest.fn(),
     abortAudioStream: jest.fn(),
+    waitForStreamComplete: jest.fn().mockResolvedValue({type: 'complete'}),
 }));
 jest.mock('fix-webm-duration', () => ({
     __esModule: true,
@@ -28,7 +29,7 @@ jest.mock('fix-webm-duration', () => ({
 // require, а не import: глобалы выше должны быть готовы до загрузки модуля
 const {recognitionInit, recognitionStart, recognitionStop} = require('./AudioShort');
 const {SILENCE_RMS_THRESHOLD} = require('./silenceCheck');
-const {stopAudioStream, abortAudioStream} = require('./audioStream');
+const {stopAudioStream, abortAudioStream, waitForStreamComplete} = require('./audioStream');
 
 let recorders;
 
@@ -73,6 +74,8 @@ beforeEach(() => {
     jest.useFakeTimers();
     stopAudioStream.mockClear();
     abortAudioStream.mockClear();
+    waitForStreamComplete.mockReset();
+    waitForStreamComplete.mockResolvedValue({type: 'complete'});
     recognitionInit();
 });
 
@@ -112,11 +115,27 @@ it('отправляет запись, в которой звук был', async
     pushChunk();
     jest.advanceTimersByTime(3000);
     recognitionStop();
+    await Promise.resolve();
 
     expect(empty.length).toBe(0);
     expect(completed.length).toBe(1);
     expect(stopAudioStream).toHaveBeenCalled();
     expect(abortAudioStream).not.toHaveBeenCalled();
+});
+
+it('не завершает ответ при ошибке загрузки и сохраняет локальную ссылку', async () => {
+    setupMic(SILENCE_RMS_THRESHOLD * 4);
+    waitForStreamComplete.mockResolvedValue(null);
+    const completeCb = jest.fn();
+    const onStorageError = jest.fn();
+    recognitionStart({completeCb, onStorageError});
+    await Promise.resolve();
+    pushChunk();
+    jest.advanceTimersByTime(3000);
+    recognitionStop();
+    await Promise.resolve();
+    expect(completeCb).not.toHaveBeenCalled();
+    expect(onStorageError).toHaveBeenCalledWith('blob:audio', {});
 });
 
 it('сам прерывает надиктовку, если микрофон молчит слишком долго', async () => {

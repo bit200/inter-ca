@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import {startVideoProcess, waitVideoProcess, buildS3UploadInfo, buildJobAttachInfo, uploadVideoState, DEFAULT_MODE, uploadErrorMessage, reportUploadEvent, NO_RESPONSE_MESSAGE, uploadVideoFromResponse, previewUrlFromResponse, fetchVideoPreview} from './videoProcessUpload';
+import {checkVideoUpload, startVideoProcess, waitVideoProcess, buildS3UploadInfo, buildJobAttachInfo, uploadVideoState, DEFAULT_MODE, uploadErrorMessage, reportUploadEvent, NO_RESPONSE_MESSAGE, uploadVideoFromResponse, previewUrlFromResponse, fetchVideoPreview} from './videoProcessUpload';
 
 // Поддельный XHR: отвечает по очереди из responses и запоминает запросы
 function makeXHR(responses, log) {
@@ -22,6 +22,24 @@ function makeXHR(responses, log) {
         };
     };
 }
+
+describe('checkVideoUpload', () => {
+    it('отклоняет большой файл до передачи в резервное хранилище', async () => {
+        const log = [];
+        const XHR = makeXHR([[200, {storage: 'backup', maxBytes: 1048576}]], log);
+        await expect(checkVideoUpload({domain: 'http://m', token: 't', file: {size: 1048577}, XHR}))
+            .rejects.toThrow('до 1 МиБ');
+        expect(log).toHaveLength(1);
+        expect(log[0].method).toBe('GET');
+        expect(log[0].body).toBeNull();
+    });
+
+    it('возвращает режим и лимит для отображения предупреждения', async () => {
+        const XHR = makeXHR([[200, {storage: 'backup', maxBytes: 1048576}]], []);
+        await expect(checkVideoUpload({domain: 'http://m', token: 't', file: {size: 10}, XHR}))
+            .resolves.toEqual({storage: 'backup', maxBytes: 1048576});
+    });
+});
 
 describe('startVideoProcess', () => {
     it('шлёт один multipart POST на /api/video/process с токеном, video и mode', async () => {

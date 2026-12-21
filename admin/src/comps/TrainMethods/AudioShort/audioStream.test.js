@@ -1,4 +1,4 @@
-import {startAudioStream, sendAudioChunk, stopAudioStream} from './audioStream';
+import {startAudioStream, sendAudioChunk, stopAudioStream, waitForStreamComplete} from './audioStream';
 
 describe('audioStream: чанки до открытия сокета', () => {
     let sockets;
@@ -47,5 +47,31 @@ describe('audioStream: чанки до открытия сокета', () => {
         ws.onopen();
         sendAudioChunk('live');
         expect(ws.sent[1]).toBe('live');
+    });
+
+    it('завершает ожидание при ошибке хранилища', async () => {
+        startAudioStream({audioHash: 'h', userId: 1, token: 't'});
+        const result = waitForStreamComplete();
+        sockets[0].onmessage({data: JSON.stringify({type: 'error', code: 'STORAGE_ERROR'})});
+        await expect(result).resolves.toEqual({type: 'error', code: 'STORAGE_ERROR'});
+    });
+
+    it('завершает ожидание при обрыве соединения', async () => {
+        startAudioStream({audioHash: 'h', userId: 1, token: 't'});
+        const result = waitForStreamComplete();
+        sockets[0].onclose({code: 1006, reason: ''});
+        await expect(result).resolves.toBeNull();
+    });
+
+    it('сразу сообщает об ограничении резервного хранилища', async () => {
+        const onError = jest.fn();
+        startAudioStream({audioHash: 'h', userId: 1, token: 't', onError});
+        const result = waitForStreamComplete();
+        const error = {type: 'error', code: 'AUDIO_BACKUP_LIMIT', limitBytes: 1048576};
+        sockets[0].onmessage({data: JSON.stringify(error)});
+        sockets[0].onclose({code: 1011, reason: 'storage error'});
+        await expect(result).resolves.toEqual(error);
+        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError).toHaveBeenCalledWith(error);
     });
 });

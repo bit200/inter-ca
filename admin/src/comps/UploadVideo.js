@@ -3,7 +3,8 @@ import Perc from "./Suggest/Perc";
 import Input from "../libs/Input";
 import Textarea from "../libs/Textarea";
 import MyModal from "../libs/MyModal";
-import {startVideoProcess, waitVideoProcess, buildS3UploadInfo, uploadErrorMessage} from "./videoProcessUpload";
+import {checkVideoUpload, startVideoProcess, waitVideoProcess, buildS3UploadInfo, uploadErrorMessage} from "./videoProcessUpload";
+import VideoBackupNotice from './VideoBackupNotice';
 import {isFileDrag, pickDroppedFile} from "./videoDropzone";
 
 function Layout2(props) {
@@ -13,6 +14,7 @@ function Layout2(props) {
     let [comment, setComment] = useState('')
     let [progress, setProgress] = useState(0)
     let [err, setErr] = useState('')
+    let [storagePolicy, setStoragePolicy] = useState(null)
     let [info, setInfo] = useState({})
     let [file, setFile] = useState(null)
     let [video, setVideo] = useState(null)
@@ -53,6 +55,7 @@ function Layout2(props) {
         setStage('')
         setVideo({})
         setErr('')
+        setStoragePolicy(null)
 
         window.setFile = setFile
         let onErr = (err) => {
@@ -87,6 +90,8 @@ function Layout2(props) {
             let domain = global.env.VIDEO_DOMAIN;
             let token = user.get_token();
             try {
+                const policy = await checkVideoUpload({domain, token, file});
+                setStoragePolicy(policy);
                 let video = await global.http.post('/my-upload-video', {hash, info, hostname: window.location.hostname})
                 setVideo(video)
 
@@ -96,6 +101,9 @@ function Layout2(props) {
                     user: user.get_id(),
                     onUploadProgress: setProgress,
                 })
+                if (started.storage) {
+                    setStoragePolicy({storage: started.storage, maxBytes: started.maxBytes});
+                }
                 setProgress(100)
                 setStage('processing')
 
@@ -136,6 +144,7 @@ function Layout2(props) {
     return <div className={'card'}>
 
         <div className="card-body animChild">
+            <VideoBackupNotice policy={storagePolicy}/>
             <MyModal
                 isOpen={open}
                 onClose={() => setOpen(false)}
