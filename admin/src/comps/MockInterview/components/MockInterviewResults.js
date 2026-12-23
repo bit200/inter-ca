@@ -59,6 +59,7 @@ const MockInterviewResults = ({ interview, onRefresh }) => {
             evaluateStatus: getQuestionEvaluateStatus(evaluate, job),
             evaluateId: job?.evaluateId ?? null,
             evaluateExplain: job?.explain ?? null,
+            mentorReview: Object.values(interview.mentorReviews || {}).find(review => review.questionId === turn.question_id),
             audioLost: isAudioLostJob(job),
             skipped: isSkippedEvaluate(evaluate),
             dialog: turn.dialog

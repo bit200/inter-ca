@@ -42,6 +42,13 @@ const MockInterviewEvaluationBlock = ({
         <div>
             <div className={styles.evaluationSectionTitle}>Оценка ИИ</div>
 
+            {!skipped && score != null && (
+                <div className="card" style={{ padding: 20, marginBottom: 20 }}>
+                    <strong>Оценка предварительная: разбор сгенерирован нейросетью и может содержать неточности.</strong>
+                    <span> После ревью ментора вы получите полноценную обратную связь.</span>
+                </div>
+            )}
+
             {skipped && (
                 <div style={{ marginBottom: 20 }} className={`card ${styles.evaluationSkipped}`}>
                     <div className={styles.evaluationSkippedNote}>

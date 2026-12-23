@@ -30,6 +30,12 @@ const MockInterviewTurnDetail = ({ turn, adviceRules, metricSchemas, interviewId
                     {hasDialog && <MockInterviewDialogChat dialog={turn.dialog} mainQuestion={turn.question}/>}
                 </div>
             </div>
+            {turn.mentorReview && (
+                <div className="card" style={{ padding: 20, marginBottom: 20 }}>
+                    <strong>Оценка ментора: {turn.mentorReview.score} / 10</strong>
+                    {turn.mentorReview.comment && <p>{turn.mentorReview.comment}</p>}
+                </div>
+            )}
             <MockInterviewEvaluationBlock
                 key={turn.question_id}
                 evaluation={turn.evaluate}
