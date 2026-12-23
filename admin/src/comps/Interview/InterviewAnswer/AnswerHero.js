@@ -6,7 +6,7 @@ import {shortQuestionTitle} from '../DialogAnalysis/qaBlocks';
 import {formatDuration} from '../DialogAnalysis/dialogAnalysisFormat';
 
 // Шапка разбора ответа: номер и текст вопроса, чипы, слот под кнопку расшифровки.
-export default function AnswerHero({block, questionText, score, max, onExplainSlot}) {
+export default function AnswerHero({block, questionText, score, max, onExplainSlot, children}) {
     return (
         <div className={`card ${styles.infoCardSpacing}`}>
             <div className={`card-body ${styles.hero}`} data-testid="answer-hero">
@@ -29,6 +29,7 @@ export default function AnswerHero({block, questionText, score, max, onExplainSl
                 <div className={styles.heroActions}>
                     {/* Сюда ExplainSection порталом кладёт "Расшифровать оценку" */}
                     <div ref={onExplainSlot} className={styles.heroSlot}/>
+                    {children}
                 </div>
             </div>
         </div>

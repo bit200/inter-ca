@@ -4,6 +4,7 @@ import styles from '../../EvaluationDetail/evaluationDetail.module.scss';
 import ScoreStrip from '../../EvaluationDetail/components/ScoreStrip';
 import AdviceSection from '../../EvaluationDetail/components/AdviceSection';
 import ExplainSection from '../../EvaluationDetail/components/ExplainSection';
+import RawMetrics from '../../EvaluationDetail/components/RawMetrics';
 import {questionTitle} from '../DialogAnalysis/qaBlocks';
 import useInterviewAnswer from './useInterviewAnswer';
 import AnswerHero from './AnswerHero';
@@ -56,7 +57,9 @@ export default function InterviewAnswerView({interviewId, number, header = null}
             {header}
 
             <AnswerHero block={block} questionText={questionText} score={score} max={evaluation.max}
-                        onExplainSlot={setExplainSlot}/>
+                        onExplainSlot={setExplainSlot}>
+                {score != null && <RawMetrics result={result} schemas={reference.schemas}/>}
+            </AnswerHero>
 
             {score == null
                 ? <div className={`card ${styles.infoCardSpacing}`}>

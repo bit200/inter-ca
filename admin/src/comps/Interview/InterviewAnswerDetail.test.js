@@ -11,6 +11,7 @@ const answers = {answersEvaluation: {status: 'done', result: {blocks: [
     {technical: false, question: 'Как дела?', answer: 'Хорошо'},
     {technical: true, question: 'Был ли опыт с микрофронтендами?', answer: 'Пока нет', startMs: 698065, endMs: 712240, evaluate: {
         score: 2.8,
+        stats: {speed: 120},
         question: 'Был ли опыт с микрофронтендами?',
         text: 'Пока нет, только теория',
         evaluation: {depth: {depth_score: 2}, errors: {is_critical: 1, errors: ['Не отличает микрофронтенды от микросервисов']}},
@@ -81,6 +82,16 @@ describe('InterviewAnswerDetail: полная детализация техни�
 });
 
 describe('InterviewAnswerModal: разбор ответа интервью в модалке тем же набором компонентов', () => {
+    it('открывает все показатели оценённого ответа', async () => {
+        mockHttp();
+        render(<InterviewAnswerModal interviewId={1000} number={2} onClose={jest.fn()}/>);
+
+        fireEvent.click(await screen.findByRole('button', {name: 'Все показатели'}));
+
+        expect(screen.getByText('speed')).toBeInTheDocument();
+        expect(screen.getByText('120')).toBeInTheDocument();
+    });
+
     it('без роутера показывает тот же контент, что страница, и закрывается крестиком', async () => {
         mockHttp();
         const onClose = jest.fn();
