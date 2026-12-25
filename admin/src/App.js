@@ -181,6 +181,7 @@ let isDemo = global.env.isDemo;
 global.CONFIG = {
     menu: pub_menu([
         {name: "Профиль", url: "profile"},
+        {name: "Мой план", url: "my-weekly-plan"},
         "HR",
         {name: "Выход", url: "/logout"},
     ]),
@@ -573,6 +574,11 @@ const router = createBrowserRouter([
                 // Детализация технической оценки ответа из разбора диалога интервью.
                 path: "interviews/:id/answers/:number",
                 element: Loader("Interview/InterviewAnswerDetail")(),
+            },
+            // Новая страница "Мой план"
+            {
+                path: "my-weekly-plan",
+                element: Loader("TrainMethods/WeeklyPlan")(),
             },
         ].concat(admin_urls),
     },

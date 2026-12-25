@@ -4,6 +4,7 @@ import _ from "underscore";
 import {Link, Outlet, useNavigate, useSearchParams} from "react-router-dom";
 import {handleCourseLoadError} from "./courseLoadError";
 import {findTopicPosition, firstUnpassedBlock, topicParamFor, CHECK_TOPIC} from "./courseTopicUrl";
+import {canOpenModule, plannedModuleIds} from './courseModuleAccess';
 import CustomStorage from "./CustomStorage";
 import PreviewCourseModule from "./PreviewCourseModule";
 import Loader from "../Loader";
@@ -22,6 +23,7 @@ function CourseDetails(props) {
 
     let [qHistory, setQHistory] = useState({});
     let [mHistory, setMHistory] = useState({});
+    let [plannedModules, setPlannedModules] = useState([]);
     let [dbQuestionsObj, setDBQuestionsObj] = useState({});
     let [selectedModuleInd, setSelectedModuleInd] = useState(0);
     let [selectedBlockInd, setSelectedBlockInd] = useState(0);
@@ -50,9 +52,11 @@ function CourseDetails(props) {
 
     useEffect(() => {
         // console.log("qqqqq rrrrrrr4444444444444 1.0");
-        global.http
-            .get("/get-my-course-details", {_id: CustomStorage.getId()})
-            .then((r) => {
+        Promise.all([
+            global.http.get("/get-my-course-details", {_id: CustomStorage.getId()}),
+            global.http.get('/my-weekly-plan').catch(() => null),
+        ])
+            .then(([r, planData]) => {
                 // console.log("qqqqq rrrrrrr4444444444444 2.0");
 
                 setLoading(false)
@@ -61,6 +65,8 @@ function CourseDetails(props) {
                     return;
                 }
                 let {courseUser, course, dbQuestions} = r;
+                const planned = plannedModuleIds(planData, courseUser.course);
+                setPlannedModules(planned);
                 let {mHistory, qHistory} = courseUser || {};
                 mHistory ??= {};
                 qHistory ??= {};
@@ -89,8 +95,20 @@ function CourseDetails(props) {
                 // );
                 setActiveInd(activeInd);
                 let topicParam = searchParams.get("topic");
+                const requestedModule = searchParams.get('module');
+                const requestedInd = courseUser.modules.findIndex(module => String(module.module) === requestedModule);
+                const requestedAllowed = canOpenModule(courseUser.modules[requestedInd], requestedInd, activeInd, planned);
                 let pos = findTopicPosition(courseUser.modules, topicParam, activeInd, activeInd, (id) => (qHistory[id] || {}).status === "ok");
-                if (pos) {
+                if (requestedAllowed) {
+                    const requestedPos = findTopicPosition(courseUser.modules, topicParam, requestedInd, requestedInd, (id) => (qHistory[id] || {}).status === 'ok');
+                    const questions = courseUser.modules[requestedInd].questions || [];
+                    setSelectedModuleInd(requestedInd);
+                    if (topicParam === CHECK_TOPIC && questions.length > 0 && questions.every(id => (qHistory[id] || {}).status === 'ok')) {
+                        setSelectedBlockInd(-1);
+                    } else {
+                        setSelectedBlockInd(requestedPos ? requestedPos.blockInd : firstUnpassedBlock(courseUser.modules[requestedInd], qHistory));
+                    }
+                } else if (pos) {
                     setSelectedModuleInd(pos.moduleInd);
                     setSelectedBlockInd(pos.blockInd);
                 } else if (topicParam === CHECK_TOPIC) {
@@ -112,13 +130,13 @@ function CourseDetails(props) {
     useEffect(() => {
         if (parentLoading || !(data.modules || []).length) return;
         let topic = topicParamFor(data.modules[selectedModuleInd], selectedBlockInd);
-        if (topic && topic !== searchParams.get("topic")) {
-            setSearchParams({topic}, {replace: true});
+        if (topic && (topic !== searchParams.get("topic") || String(data.modules[selectedModuleInd].module) !== searchParams.get('module'))) {
+            setSearchParams({topic, module: String(data.modules[selectedModuleInd].module)}, {replace: true});
         }
     }, [parentLoading, data, selectedModuleInd, selectedBlockInd]);
 
     function isOkFn(ind) {
-        return isAdmin || ind <= activeInd;
+        return isAdmin || canOpenModule(data.modules?.[ind], ind, activeInd, plannedModules);
     }
 
     let selectedModule = (data.modules || [])[selectedModuleInd] || {};
@@ -200,7 +218,7 @@ function CourseDetails(props) {
                                         " " +
                                         (isOk && open ? "isOk " : "isNotOk ") +
                                         // (isActive ? "activeBlock " : "") +
-                                        (ind <= activeInd ? "opened" : "closed")
+                                        (isOk ? "opened" : "closed")
                                     }
 
                                 >

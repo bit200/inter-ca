@@ -117,14 +117,19 @@ export function countVsQuizes(pubQuizes) {
 // (isCorrect, его ставит Train по test_info.status === 'ok') и js-задача (isCorrect по
 // сабмиту, где прошли все тесты) — по одному баллу;
 // знаменатель — все задания проверки, а не только квизы.
-// VS-задача со сбоем платформы (vsSystemError: VS Code не запустился, vstasks не ответил) и без
-// решения не вина ученика — выпадает из знаменателя, балл не снижается.
+// Задания со сбоем платформы исключаются из знаменателя.
 export function calcQuizPerc(history, total) {
     let corTotal = 0;
     let count = 0;
     let skipped = 0;
+    let skippedAudio = 0;
     Object.values(history || {}).forEach(item => {
         count++;
+        if (item && item.audioStorageError) {
+            skipped++;
+            skippedAudio++;
+            return;
+        }
         if (item && item.vsSystemError && !item.isCorrect) {
             skipped++;
             return;
@@ -135,5 +140,10 @@ export function calcQuizPerc(history, total) {
             corTotal++;
         }
     });
-    return {quizPerc: Math.round(100 * (corTotal / (Math.max((total || 0) - skipped, 1)))), total: count};
+    const remaining = Math.max((total || 0) - skipped, 0);
+    if (!remaining && skippedAudio && total > 0) {
+        return {quizPerc: 100, total: count};
+    }
+
+    return {quizPerc: Math.round(100 * (corTotal / Math.max(remaining, 1))), total: count};
 }

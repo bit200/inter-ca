@@ -34,6 +34,7 @@ import ProgressTrack from "./Comps/ProgressTrack";
 import {UserImg} from "../Header/Header1";
 import EvaluationWidget from "../EvaluationWidget";
 import MockInterviewWidget from "../MockInterviewWidget";
+import WeeklyPlanInProfile from "./WeeklyPlanInProfile";
 
 function getRecentlyOpenCd(it) {
     let _id = it?._id || it || -1;
@@ -505,6 +506,7 @@ function Layout2(props) {
                                 </div>
 
                             </div>
+                            <WeeklyPlanInProfile />
                         </div>
                     </div>
 

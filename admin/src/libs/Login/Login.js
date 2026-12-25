@@ -20,7 +20,8 @@ class Login extends React.Component {
       ssoError = sessionStorage.getItem(SSO_ERROR_KEY);
       sessionStorage.removeItem(SSO_ERROR_KEY);
     } catch (e) {}
-    this.ssoEnabled = isSsoConfigured(this.env);
+    // Проверяем, включен ли SSO или отключен через флаг
+    this.ssoEnabled = isSsoConfigured(this.env) && !this.env.disable_sso;
     this.state = {username: '', password: '', checked: true, error: ssoError, showPassword: !this.ssoEnabled || !!ssoError};
     this.handleSso = this.handleSso.bind(this);
     this.handleSubmit = this.handleSubmit.bind(this);

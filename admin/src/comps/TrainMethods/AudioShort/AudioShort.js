@@ -297,7 +297,7 @@ console.log('LOOOG', 'COMPLETE');
                 setRecognizing(false)
                 let text = getText();
                 setText(text);
-                onChange({}, 'recComplete');
+                onChange({audioStorageError: null}, 'recComplete');
                 if (isExam) {
                     props.onNext && props.onNext()
                 }
@@ -321,6 +321,20 @@ console.log('LOOOG', 'COMPLETE');
 
     const onRecordStorageError = (url, details) => {
         setStorageError({url, ...details});
+        if (props.onChange) {
+            props.onChange({
+                titleInfo: _titleInfo,
+                data: {
+                    hash: audioHash,
+                    sessionHash,
+                    attempt: attempts,
+                    audioStorageError: {
+                        code: details.code || 'STORAGE_ERROR',
+                        cd: Date.now(),
+                    },
+                },
+            });
+        }
         setRecording(false);
         setRecognizing(false);
         setInitMic(false);
@@ -427,7 +441,7 @@ console.log('LOOOG', 'COMPLETE');
                 data-recognizing={recognizing ? 1 : 0}
                 data-recording={recording ? 1 : 0} data-exam={isExam ? 1 : 0}>
 
-        <AudioStorageError error={storageError}/>
+        <AudioStorageError error={storageError} onNext={props.onNext}/>
         <AudioStorageNotice status={storageStatus}/>
 
 
@@ -981,7 +995,7 @@ export function recognitionStart({ startCb, completeCb, onChange, onEmptyAudio, 
                     waitForStreamComplete().then((result) => {
                         if (!result || result.type === 'error') {
                             if (onStorageError) {
-                                onStorageError(localUrl, result || {});
+                                onStorageError(localUrl, result || streamFailure || {});
                             }
                             return;
                         }

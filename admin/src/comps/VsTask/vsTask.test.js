@@ -84,6 +84,24 @@ describe('учёт VS-задач в проценте проверки знани
         expect(calcQuizPerc({61: {isCorrect: false}, vs_9: {vsSystemError: true}}, 2).quizPerc).toBe(0);
         expect(calcQuizPerc({vs_9: {vsSystemError: true}}, 1).quizPerc).toBe(0);
     });
+    it('исключает аудио с ошибкой сохранения из результата', () => {
+        const error = {code: 'STORAGE_ERROR'};
+        const history = {
+            1: {isCorrect: true},
+            2: {isCorrect: true},
+            3: {isCorrect: true},
+            4: {isCorrect: true},
+            5: {isCorrect: true},
+            6: {audioStorageError: error},
+        };
+
+        expect(calcQuizPerc(history, 6).quizPerc).toBe(100);
+        expect(calcQuizPerc({1: {isCorrect: true}, 2: {audioStorageError: error}}, 2).quizPerc).toBe(100);
+        expect(calcQuizPerc({1: {isCorrect: false}, 2: {audioStorageError: error}}, 2).quizPerc).toBe(0);
+        expect(calcQuizPerc({1: {audioStorageError: error}}, 1).quizPerc).toBe(100);
+        expect(calcQuizPerc({1: {audioStorageError: null, hash: 'audio', rate: 5}}, 1).quizPerc).toBe(100);
+        expect(calcQuizPerc({1: {audioStorageError: null}}, 1).quizPerc).toBe(0);
+    });
 });
 
 describe('getStartError', () => {

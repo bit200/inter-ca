@@ -93,6 +93,8 @@ window.env = {
         url: process.env.REACT_APP_SSO_URL || (global.is_local ? 'http://localhost:7545' : ''),
         clientId: process.env.REACT_APP_SSO_CLIENT_ID || 'itk-platform-admin',
     },
+    // Добавляем флаг для отключения SSO
+    disable_sso: true,
     title: 'Портал развития',
     login_title: 'Портал развития',
     // login_title: 'Interview Portal',

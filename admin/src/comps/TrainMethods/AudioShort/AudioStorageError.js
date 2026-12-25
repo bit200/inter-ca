@@ -1,6 +1,7 @@
 import React from 'react';
+import Button from '../../../libs/Button';
 
-export default function AudioStorageError({error}) {
+export default function AudioStorageError({error, onNext}) {
     if (!error || !error.url) {
         return null;
     }
@@ -17,6 +18,14 @@ export default function AudioStorageError({error}) {
             {message} Скачайте запись, чтобы не потерять ответ, и попробуйте записать снова.
             {' '}
             <a href={error.url} download="audio.webm">Скачать запись</a>
+            {onNext && <div className="tc" style={{marginTop: '20px'}}>
+                <Button onClick={(done) => {
+                    done();
+                    onNext();
+                }}>
+                    Продолжить без аудиоответа
+                </Button>
+            </div>}
         </div>
     );
 }
