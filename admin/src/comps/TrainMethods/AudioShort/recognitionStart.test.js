@@ -4,7 +4,7 @@
  */
 global.env = {VIDEO_DOMAIN: 'http://video.test', domain: 'http://test'};
 global.Storage = {get: () => null, set: () => null};
-global.user = {get_id: () => 'u1'};
+global.user = {get_id: () => 'u1', get_token: () => 'token'};
 global.t = (k) => k;
 global.webkitSpeechRecognition = function () {
     return {start() {}, stop() {}};
@@ -14,6 +14,7 @@ jest.mock('axios', () => ({__esModule: true, default: {get: () => Promise.resolv
 jest.mock('../../../App', () => ({stopAnyPlay: () => null}));
 jest.mock('@uiw/react-md-editor', () => ({__esModule: true, default: () => null, commands: {}}));
 jest.mock('../../Suggest/MdPreview', () => ({__esModule: true, default: () => null}));
+jest.mock('../../StarRating', () => ({__esModule: true, default: () => null}));
 jest.mock('./audioStream', () => ({
     startAudioStream: () => null,
     sendAudioChunk: () => null,
