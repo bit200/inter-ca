@@ -30,7 +30,7 @@ function Layout2(props) {
 
     let onChange = async (file) => {
         console.log("qqqqq file", file);
-        const url = global.env.VIDEO_UPLOAD_DOMAIN + '/file-upload'; // Your Node.js server URL
+        const url = global.env.VIDEO_DOMAIN + '/file-upload';
         const chunkSize = 1024 * 1024 * 5; // 5MB chunk size
         let start = 0;
         let fileSize = file.size;
@@ -46,7 +46,8 @@ function Layout2(props) {
             fileName,
             chunkSize,
             fileSize,
-            duration: '-'
+            duration: '-',
+            platformUpload: true,
         }
 
         setFile(file)
@@ -62,6 +63,8 @@ function Layout2(props) {
 
         let onErr = (err) => {
             setFile(null)
+            setInfo({})
+            setProgress(0)
             setErr(err)
             setOpen(true)
             $('#fileWrapElTest').val('')
@@ -92,16 +95,20 @@ function Layout2(props) {
                 formData.append('user', user.get_id());
                 formData.append('chunk', chunk, fileName);
 
-                let t = await uploadFetch(url, {
+                const response = await uploadFetch(url, {
                     method: 'POST',
                     body: formData
                 });
+
+                if (!response.ok) {
+                    throw new Error(`Не удалось загрузить файл (HTTP ${response.status})`);
+                }
 
                 start = end;
             } catch (e) {
                 // await updateVideo({_id: video._id, status: 'error'})//global.http.put('/my-upload-video', {_id: video._id, status: 'error', info})
                 //
-                return setErr(e.toString())
+                return onErr(e.message || 'Не удалось загрузить файл');
             }
 
         }
@@ -131,7 +138,7 @@ function Layout2(props) {
     }
 
     let getLink = () => {
-        return `${env.VIDEO_STATIC_DOMAIN}/file/${user.get_id()}/${info.fileName}`
+        return `${env.VIDEO_DOMAIN}/file/${user.get_id()}/${info.fileName}`
     }
     // let v = useActionData();
 
