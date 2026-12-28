@@ -1,7 +1,9 @@
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import WeeklyPlan from './WeeklyPlan';
-import userEvent from '@testing-library/user-event';
+import {MemoryRouter} from 'react-router-dom';
+
+jest.mock('../../libs/Skeleton', () => () => <div>Загрузка плана</div>);
 
 // Тесты для компонента WeeklyPlan
 describe('WeeklyPlan Component', () => {
@@ -26,26 +28,26 @@ describe('WeeklyPlan Component', () => {
 
     render(<WeeklyPlan />);
     
-    expect(screen.getByText(/Не удалось загрузить данные плана/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Не удалось загрузить план/i)).toBeInTheDocument();
   });
 
   test('renders active plan correctly', async () => {
     const mockData = {
       active: {
-        _id: '1',
+        id: 1,
         startDay: '2023-01-01',
         endDay: '2023-01-07',
         weeklyBudgetMinutes: 120,
-        goalSnapshot: [
+        goals: [
           {
-            name: 'Цель 1',
-            criterion: 'Критерий 1',
+            title: 'Цель 1',
+            criteria: 'Критерий 1',
             deadline: '2023-01-07'
           }
         ],
         items: [
           {
-            id: '1',
+            id: 1,
             title: 'Задание 1',
             result: 'Результат 1',
             timeboxMinutes: 30,
@@ -53,8 +55,9 @@ describe('WeeklyPlan Component', () => {
             material: {
               courseName: 'Курс 1',
               moduleName: 'Модуль 1',
-              courseId: 'course1',
-              moduleId: 'module1'
+              available: true,
+              courseId: 10,
+              moduleId: 20
             }
           }
         ]
@@ -63,11 +66,11 @@ describe('WeeklyPlan Component', () => {
 
     global.http.get.mockResolvedValue(mockData);
 
-    render(<WeeklyPlan />);
+    render(<MemoryRouter><WeeklyPlan /></MemoryRouter>);
     
     await waitFor(() => {
       expect(screen.getByText(/Активный план/i)).toBeInTheDocument();
-      expect(screen.getByText(/Период:/i)).toBeInTheDocument();
+      expect(screen.getByText('01.01.2023 — 07.01.2023')).toBeInTheDocument();
       expect(screen.getByText(/Цель 1/i)).toBeInTheDocument();
       expect(screen.getByText(/Задание 1/i)).toBeInTheDocument();
     });
@@ -76,19 +79,19 @@ describe('WeeklyPlan Component', () => {
   test('renders previous plan correctly', async () => {
     const mockData = {
       previous: {
-        _id: '2',
+        id: 2,
         startDay: '2022-12-25',
         endDay: '2023-01-01',
-        goalSnapshot: [
+        goals: [
           {
-            name: 'Цель 2',
-            criterion: 'Критерий 2',
+            title: 'Цель 2',
+            criteria: 'Критерий 2',
             deadline: '2023-01-01'
           }
         ],
         items: [
           {
-            id: '2',
+            id: 2,
             title: 'Задание 2',
             result: 'Результат 2',
             timeboxMinutes: 45,
@@ -103,39 +106,34 @@ describe('WeeklyPlan Component', () => {
     render(<WeeklyPlan />);
     
     await waitFor(() => {
-      expect(screen.getByText(/Предыдущий план/i)).toBeInTheDocument();
-      expect(screen.getByText(/Цель 2/i)).toBeInTheDocument();
-      expect(screen.getByText(/Задание 2/i)).toBeInTheDocument();
+      expect(screen.getByText(/Завершённый план/i)).toBeInTheDocument();
+      expect(screen.getByText('25.12.2022 — 01.01.2023')).toBeInTheDocument();
     });
   });
 
-  test('handles checkbox change', async () => {
+  test('показывает статус модуля без ручной отметки', async () => {
     const mockData = {
       active: {
-        _id: '1',
+        id: 1,
         startDay: '2023-01-01',
         endDay: '2023-01-07',
         items: [
           {
-            id: '1',
+            id: 1,
             title: 'Задание 1',
-            studentProgress: { status: 'not_started' }
+            moduleStatus: 'completed'
           }
         ]
       }
     };
 
     global.http.get.mockResolvedValue(mockData);
-    global.http.put.mockResolvedValue({ studentProgress: { status: 'done' } });
-
     render(<WeeklyPlan />);
     
     await waitFor(() => {
-      const checkbox = screen.getByRole('checkbox');
-      expect(checkbox).toBeInTheDocument();
-      
-      // userEvent.click(checkbox);
-      // expect(global.http.put).toHaveBeenCalled();
+      expect(screen.getByText('Модуль пройден')).toBeInTheDocument();
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+      expect(global.http.put).not.toHaveBeenCalled();
     });
   });
 });
