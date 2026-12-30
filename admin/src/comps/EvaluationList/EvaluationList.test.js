@@ -165,7 +165,7 @@ describe('EvaluationList: фильтр «Задачи»', () => {
 
         const rows = await utils.findAllByTestId('evaluation-group-item');
         expect(rows.map(r => r.textContent)).toEqual(['Фибоначчи']);
-        expect(utils.getByTestId('evaluation-group-header').dataset.groupLabel).toBe('Задачи модулей');
+        expect(utils.getByTestId('evaluation-group-header').dataset.groupLabel).toBe('Задачи тренировок и модулей');
     });
 
     it('строка задачи модуля ведёт на страницу оценки', async () => {

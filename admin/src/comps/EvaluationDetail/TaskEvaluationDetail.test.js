@@ -119,6 +119,21 @@ describe('TaskEvaluationDetail: решение ученика', () => {
         expect(!!(utils.getByTestId('exam-ai-review').compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     });
 
+    it('подсвечивает код по расширению и сохраняет неизвестные файлы текстом', async () => {
+        const code = 'const element = <div>hello</div>;';
+        const plain = '<script>alert(1)</script>';
+        const utils = await open({ _id: 'm', question: 5, status: 'done', files: {
+            'src/App.jsx': code,
+            'notes.unknown': plain,
+        }, result: { scores: {} } });
+        const blocks = utils.getAllByTestId('student-solution-code');
+
+        expect(blocks[0].textContent).toBe(code);
+        expect(blocks[0].querySelector('.hljs-keyword')).toBeInTheDocument();
+        expect(blocks[1].textContent).toBe(plain);
+        expect(blocks[1].querySelector('script')).toBeNull();
+    });
+
     it('пустое решение: баллы и разбор не показываются, только «проверять нечего»', async () => {
         const utils = await open({ _id: 'm', question: 5, status: 'done', title: 'X', score: 5, files: { '': '  ' },
             result: { scores: { correctness: 5 }, reasons: { correctness: 'Код отсутствует' }, summary: 'Нет кода' } });

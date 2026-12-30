@@ -19,6 +19,7 @@ import {EmptyModule} from "./CourseDetails";
 import './md.scss'
 import {buildRunUrl} from "./courseTopicUrl";
 import Skeleton from "../../libs/Skeleton";
+import {startQuestionReadTracking} from './questionReadTracking';
 
 function PreviewCourseModule(props) {
     let {
@@ -313,28 +314,7 @@ export function QuestionDetailsNew(props) {
 
 
     useEffect(() => {
-        let hash = new Date().getTime();
-        if (it && it._id) {
-            //console.log("qqqqq it(((((((((", it, props, answerSubType);
-            // global.http
-            global.http.get('/question-history', {
-                cd: new Date().getTime(),
-                hash,
-                answerSubType,
-                status: 'start',
-                question: it._id
-            }).then()
-        }
-        return () => {
-            it && it._id && global.http.get('/question-history-stop', {
-                cd: new Date().getTime(),
-                hash,
-                answerSubType,
-                status: 'stop',
-                question: it?._id
-            }).then()
-            return true;
-        }
+        return startQuestionReadTracking(global.http, it?._id, answerSubType);
     }, [it?._id])
 
     let delay = 0;

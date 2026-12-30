@@ -197,7 +197,7 @@ export async function loadGeneralQuiz({_id, _ids}) {
 }
 
 
-export async function getDBQuizes(items, isExam) {
+export async function getDBQuizes(items, isExam, useCodeTasks = false) {
     let obj = {}
     _.each(items, (item, ind) => {
         obj[item._id] = ind;
@@ -210,10 +210,46 @@ export async function getDBQuizes(items, isExam) {
 
     //console.log("qqqqq c{{{{ items", items, _items);
     let res = await http.get("/load-by-any", {items: _items, isExam})
-    return _.sortBy(res, it => {
+    let sorted = _.sortBy(res, it => {
         let _id = it?.item?._id;
         return obj[_id]
     });
+
+    if (!useCodeTasks || isExam) {
+        return sorted;
+    }
+
+    return Promise.all(sorted.map(async entry => {
+        let quiz = entry.item || {};
+        if (quiz.specialType !== 'general' || quiz.answerType !== 'audio'
+            || quiz.specialQuestionType !== 'js-task' || !quiz.question) {
+            return entry;
+        }
+
+        try {
+            let result = await http.get('/load-question-run', {question: quiz.question});
+            let question = result?.question;
+            let details = result?.jsDetails || {};
+            let hasTests = !!details.pubCasesStr;
+            if (details.codeType === 'code') {
+                hasTests = Object.keys(details.testFiles || {}).length > 0;
+            }
+            if (details.codeType === 'sql') {
+                hasTests = !!details.schemaSql;
+            }
+
+            if (question?.type !== 'js-task' || !hasTests) {
+                return entry;
+            }
+
+            return {
+                ...entry,
+                item: {...question, answerType: 'js_task', jsDetails: details, isTrainingCode: true},
+            };
+        } catch (error) {
+            return entry;
+        }
+    }));
 }
 
 

@@ -11,7 +11,15 @@ const ITEMS_PER_PAGE = 100;
 
 // «Задачи» - ИИ-проверки решений live-coding задач, сгруппированные по экзаменам.
 const isExamGrouped = (groupMode) => groupMode === 'exam' || groupMode === 'tasks';
-const getGroupLabel = (groupMode, key) => key === MODULE_TASKS_KEY ? 'Задачи модулей' : isExamGrouped(groupMode) ? `Экзамен #${key}` : key
+const getGroupLabel = (groupMode, key) => {
+    if (key === MODULE_TASKS_KEY) {
+        return 'Задачи тренировок и модулей';
+    }
+    if (isExamGrouped(groupMode)) {
+        return `Экзамен #${key}`;
+    }
+    return key;
+};
 const getExamId = (groupMode, key) => isExamGrouped(groupMode) && key !== MODULE_TASKS_KEY ? key : null;
 
 // visibleCount only resets on a real tab switch (groupMode) - NOT on groups.length

@@ -20,7 +20,8 @@ jest.mock('../Suggest/QuizPreviewNew', () => (props) => (
 // результат сабмита так же, как настоящий useCodeRun — через onSubmitResults.
 jest.mock('../Suggest/CodeRun', () => (props) => (
     <div data-testid={'code-run'} data-question={props.question._id} data-code-type={props.jsDetails.codeType}
-         data-course-module={props.courseModule}>
+         data-course-module={props.courseModule} data-draft={props.history?.files?.[''] || ''}>
+        <button onClick={() => props.onChangeCode('черновик', '', '')}>изменить код</button>
         <button onClick={() => props.onSubmitResults({totalCount: 2, passCount: 1, wrongCount: 1})}>сабмит неверный</button>
         <button onClick={() => props.onSubmitResults({totalCount: 2, passCount: 2, wrongCount: 0})}>сабмит верный</button>
     </div>
@@ -32,6 +33,37 @@ beforeEach(() => {
     global.t = (key) => key;
     global.http = {get: jest.fn(() => Promise.resolve({})), post: jest.fn(() => Promise.resolve({}))};
     window.localStorage.clear();
+});
+
+test('новая тренировка начинает с заготовки и сохраняет черновик между вопросами', async () => {
+    let tasks = [
+        ITEMS[0],
+        {opts: {quiz: 42, question: 8}, item: {
+            _id: 8, answerType: 'js_task', isTrainingCode: true,
+            codeHistory: {files: {'': 'готовое решение'}}, jsDetails: {codeType: 'js'},
+        }},
+        {opts: {quiz: 43, question: 9}, item: {
+            _id: 9, answerType: 'js_task', isTrainingCode: true, jsDetails: {codeType: 'js'},
+        }},
+    ];
+    render(<Train
+        getStartItems={async () => tasks}
+        getStartHistory={() => ({})}
+        getStartIndex={() => 1}
+        getStartTimers={() => ({})}
+        getDefaultQuizTime={() => 40}
+        getNextInd={ind => ind === 1 ? 2 : 1}
+        opts={{quizesLength: tasks.length}}
+    />);
+
+    let editor = await screen.findByTestId('code-run');
+    expect(editor).toHaveAttribute('data-draft', '');
+    fireEvent.click(screen.getByText('изменить код'));
+    expect(global.http.post).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('js-task-next'));
+    await waitFor(() => expect(screen.getByTestId('code-run')).toHaveAttribute('data-question', '9'));
+    fireEvent.click(screen.getByTestId('js-task-next'));
+    await waitFor(() => expect(screen.getByTestId('code-run')).toHaveAttribute('data-draft', 'черновик'));
 });
 
 // Состав проверки знаний модуля, как его отдаёт /api/load-quizes-by-module:

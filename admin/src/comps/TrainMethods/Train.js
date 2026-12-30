@@ -30,6 +30,7 @@ function Train(props) {
     let [isResults, setIsResults] = useState(false);
     let [timers, setTimers] = useState({});
     let [history, setHistory] = useState({});
+    let [codeDrafts, setCodeDrafts] = useState({});
     let [items, setItems] = useState(props.items || []);
     let [activeInd, setActiveInd] = useState(0);
     let [timeoutIteration, setTimeoutIteration] = useState(0);
@@ -68,6 +69,7 @@ function Train(props) {
 
     async function loadTrains(data) {
         setIsResults(false)
+        setCodeDrafts({})
 
         let items = await props.getStartItems()
         setItems([...items])
@@ -394,6 +396,17 @@ function Train(props) {
                                                        })
                                                    }}/>}
             {answerType === 'js_task' && <JsTaskRun task={item} onNext={() => onNext()}
+                                                    codeDraft={item.isTrainingCode ? codeDrafts[getQuizId()] : undefined}
+                                                    onDraftChange={item.isTrainingCode ? (file, code) => {
+                                                        let quizId = getQuizId();
+                                                        setCodeDrafts(drafts => ({
+                                                            ...drafts,
+                                                            [quizId]: {
+                                                                ...drafts[quizId],
+                                                                files: {...drafts[quizId]?.files, [file]: code},
+                                                            },
+                                                        }));
+                                                    } : undefined}
                                                     onResult={(res) => {
                                                         // Сабмит js-задачи (все тесты прошли = isCorrect) — в историю
                                                         // тренажёра: задача считается в проценте сдачи как квиз.
