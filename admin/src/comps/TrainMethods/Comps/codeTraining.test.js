@@ -10,7 +10,7 @@ beforeEach(() => {
     global.http = {get: jest.fn()};
 });
 
-test('общая надиктовка кодовой задачи открывает редактор с сохранённым решением', async () => {
+test('общая надиктовка кодовой задачи открывает редактор без общей истории решений', async () => {
     http.get.mockResolvedValueOnce([quiz]).mockResolvedValueOnce({
         question: {_id: 7, type: 'js-task', name: 'Задача'},
         jsDetails: {codeType: 'js', pubCasesStr: '1'},
@@ -23,8 +23,9 @@ test('общая надиктовка кодовой задачи открыва
     expect(result[0].item).toMatchObject({
         _id: 7,
         answerType: 'js_task',
-        codeHistory: {files: {'': 'код'}},
+        isTrainingCode: true,
     });
+    expect(result[0].item.codeHistory).toBeUndefined();
 });
 
 test('без тестов сохраняет надиктовку, а в пробном экзамене не меняет формат', async () => {

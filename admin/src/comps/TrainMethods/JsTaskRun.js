@@ -13,13 +13,17 @@ export function isJsTaskPassed(runResults) {
 }
 
 function JsTaskRun(props) {
-    let {task, onResult, onNext} = props;
+    let {task, onResult, onNext, codeDraft, onDraftChange} = props;
     let [submitResults, setSubmitResults] = useState(null);
     let jsDetails = task.jsDetails || {};
     let isSql = isSqlDetails(jsDetails);
     let isPassed = isJsTaskPassed(submitResults);
 
     function saveCode(code, file, testCase) {
+        if (onDraftChange) {
+            onDraftChange(file, code);
+            return;
+        }
         global.http.post('/save-solution', {fnName: jsDetails.fnName, question: task._id, file, testCase, code})
     }
 
@@ -38,7 +42,7 @@ function JsTaskRun(props) {
             <CodeRun
                 question={task}
                 jsDetails={jsDetails}
-                history={task.codeHistory || {}}
+                history={{...codeDraft, files: {...codeDraft?.files}}}
                 courseModule={task.moduleInfo?._id}
                 woSolution={true}
                 isExam={true}

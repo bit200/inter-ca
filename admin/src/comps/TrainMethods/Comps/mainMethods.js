@@ -244,7 +244,7 @@ export async function getDBQuizes(items, isExam, useCodeTasks = false) {
 
             return {
                 ...entry,
-                item: {...question, answerType: 'js_task', jsDetails: details, codeHistory: result.history},
+                item: {...question, answerType: 'js_task', jsDetails: details, isTrainingCode: true},
             };
         } catch (error) {
             return entry;
