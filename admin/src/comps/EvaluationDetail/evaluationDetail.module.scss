@@ -908,7 +908,7 @@
   margin-bottom: 4px;
 }
 
-.solutionCode{
+.solutionCode pre{
   margin: 0;
   padding: 12px 14px;
   max-height: 480px;
@@ -922,3 +922,14 @@
   border: 1px solid var(--bs-border-color);
   border-radius: 6px;
 }
+
+.solutionCode :global(.hljs-keyword),
+.solutionCode :global(.hljs-selector-tag),
+.solutionCode :global(.hljs-built_in){ color: #a64cbf; }
+.solutionCode :global(.hljs-string),
+.solutionCode :global(.hljs-attr){ color: #16815c; }
+.solutionCode :global(.hljs-number),
+.solutionCode :global(.hljs-literal){ color: #b15d23; }
+.solutionCode :global(.hljs-title),
+.solutionCode :global(.hljs-function){ color: #456db1; }
+.solutionCode :global(.hljs-comment){ color: #718096; }

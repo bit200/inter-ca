@@ -7,6 +7,7 @@ import { scoreVerdict } from './components/scoreVerdict';
 import MentorReviewSection from './components/MentorReviewSection';
 import MetricChip from './components/MetricChip';
 import { formatScore } from './components/formatScore';
+import SolutionCode from './components/SolutionCode';
 
 const CRITERIA = [
     { key: 'correctness', name: 'aiReviewCorrectness' },
@@ -115,7 +116,7 @@ export default function TaskEvaluationDetail() {
                         {solutionFiles.map(([path, code]) => (
                             <div key={path} className={styles.solutionFile}>
                                 {path && <div className={styles.solutionFileName}>{path}</div>}
-                                <pre className={styles.solutionCode} data-testid="student-solution-code">{code}</pre>
+                                <SolutionCode path={path} code={code} className={styles.solutionCode}/>
                             </div>
                         ))}
                     </div>
