@@ -19,9 +19,13 @@
 }
 
 .filesWrap {
-    height: 22px;
-    padding-left: 8px;
-
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 32px;
+    flex-shrink: 0;
+    padding: 2px 8px;
+    gap: 5px;
 }
 
 // Дерево файлов code-задачи: отдельная колонка слева от редактора, ширину тянут за ручку.
@@ -48,16 +52,18 @@
     background: var(--bs-body-bg, #fff);
 }
 .codeFullBtn {
-    position: absolute;
-    top: -2px;
-    right: 10px;
-    z-index: 3;
+    order: 2;
     padding: 0;
 }
-.codeEditorCol .btn-reset, .codeEditorFlat .btn-reset { right: 34px; }
 // Редактор в колонке под табами файлов: absolute в flex-колонке встаёт в её начало и перекрывает табы,
 // поэтому здесь он обычный flex-элемент.
 .codeEditorCol .myEditorWrap {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto !important;
+}
+.codeEditorFlat .myEditorWrap {
     position: relative;
     flex: 1 1 0;
     min-height: 0;
@@ -120,9 +126,8 @@
 }
 
 .btn-reset {
-    position: absolute;
-    right: 0;
-    z-index: 1;
+    order: 1;
+    margin-left: auto;
 }
 
 .crTop {
@@ -328,7 +333,3 @@ height:  calc(100% - 6px);
     background: lightgrey;
     text-align: right;
 }
-
-
-.codeFullBtnTabs { top: 32px; }
-.btn-reset.btn-reset-tabs { top: 32px; }
