@@ -220,7 +220,7 @@ function Layout2(props) {
         setModalOpts({ loading: true, quizes: [] })
         setOpen(true)
 
-        let dbQuizes = await getDBQuizes(filteredQuizes)
+        let dbQuizes = await getDBQuizes(filteredQuizes, isExam, true)
         console.log("qqqqq quiestions 4", dbQuizes);
 
 

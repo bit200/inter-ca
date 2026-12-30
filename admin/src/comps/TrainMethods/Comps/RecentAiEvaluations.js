@@ -53,7 +53,7 @@ function RecentAiEvaluations() {
         ])
             .then(([answers, tasks]) => setItems([
                 ...(answers?.items || []),
-                ...(tasks?.items || []).filter(it => it.courseModule).map(toModuleTaskItem),
+                ...(tasks?.items || []).filter(it => it.courseModule || it.context === 'training').map(toModuleTaskItem),
             ]))
             .finally(() => setLoading(false));
     }, []);
@@ -83,7 +83,7 @@ function RecentAiEvaluations() {
                         <div key={item._id} className="d-flex align-items-center justify-content-between border-dashed-bottom pb-2 mb-2"
                              data-testid="recent-ai-evaluation-item" data-item-id={item._id}>
                             <Link to={item.href || `/evaluations/${item._id}`} className="text-truncate" style={{ flex: 1, marginRight: 10 }}>
-                                {item.isTask && <i className="iconoir-code o5 mr-5" title="Задача из модуля курса"
+                                {item.isTask && <i className="iconoir-code o5 mr-5" title="Задача"
                                                    data-testid="recent-ai-evaluation-task"></i>}
                                 {getQuestionTitle(item)}
                             </Link>

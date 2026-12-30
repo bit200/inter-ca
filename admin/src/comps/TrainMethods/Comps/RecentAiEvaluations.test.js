@@ -47,6 +47,7 @@ describe('RecentAiEvaluations', () => {
             get: url => Promise.resolve(url === '/my-code-reviews'
                 ? { items: [
                     { _id: 's1', exam: null, courseModule: 5, question: 21, cd: '2026-10-22T12:00:00Z', status: 'done', title: 'Debounce', score: 8 },
+                    { _id: 's2', exam: null, context: 'training', courseModule: null, question: 22, cd: '2026-10-22T12:30:00Z', status: 'done', title: 'Тренировка', score: 9 },
                     { _id: 'r1', exam: 7, courseModule: null, question: 11, cd: '2026-10-22T13:00:00Z', status: 'done', title: 'Две суммы', score: 6 },
                 ] }
                 : { items: [{ ...item('a', 4), cd: '2026-10-22T11:00:00Z' }] }),
@@ -55,8 +56,8 @@ describe('RecentAiEvaluations', () => {
         await waitFor(() => expect(screen.getByText('Debounce')).toBeInTheDocument());
         expect(screen.queryByText('Две суммы')).not.toBeInTheDocument();
         const rows = screen.getAllByTestId('recent-ai-evaluation-item');
-        expect(rows.map(r => r.textContent)).toEqual(['Debounce8/10', 'Вопрос a4/10']);
-        expect(rows[0].querySelector('a')).toHaveAttribute('href', '/evaluations/task/s1');
-        expect(screen.getAllByTestId('recent-ai-evaluation-task')).toHaveLength(1);
+        expect(rows.map(r => r.textContent)).toEqual(['Тренировка9/10', 'Debounce8/10', 'Вопрос a4/10']);
+        expect(rows[0].querySelector('a')).toHaveAttribute('href', '/evaluations/task/s2');
+        expect(screen.getAllByTestId('recent-ai-evaluation-task')).toHaveLength(2);
     });
 });

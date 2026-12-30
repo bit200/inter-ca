@@ -38,7 +38,7 @@ function JsTaskRun(props) {
             <CodeRun
                 question={task}
                 jsDetails={jsDetails}
-                history={{}}
+                history={task.codeHistory || {}}
                 courseModule={task.moduleInfo?._id}
                 woSolution={true}
                 isExam={true}
