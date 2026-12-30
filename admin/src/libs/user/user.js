@@ -38,9 +38,21 @@ const user = {
     },
     on_refresh_token(scb, ecb) {
         // console.log('*........ ## window.env.wo_token', window.env.wo_token);
-        if (window.env.wo_token) return;
+        if (window.env.wo_token) {
+            if (ecb) {
+                ecb(new Error('Token refresh is disabled'));
+            }
+            return;
+        }
         refresh_cbs.push({scb, ecb})
         if (!this.get_refresh_token()) {
+            const callbacks = refresh_cbs;
+            refresh_cbs = [];
+            callbacks.forEach(callback => {
+                if (callback.ecb) {
+                    callback.ecb(new Error('Refresh token is missing'));
+                }
+            });
             user.logout()
             return;
         }
@@ -50,21 +62,23 @@ const user = {
         }
         user.is_refresh_process = true;
 
-        http.get('/auth/on_refresh_token/' + this.get_refresh_token())
+        http.post('/auth/refresh', {refresh_token: this.get_refresh_token()}, {no_refresh: true, wo_notify: true})
             .then(r => {
                 user.handle_login_response(r)
                 user.is_refresh_process = false;
-                _.each(refresh_cbs, it => {
+                const callbacks = refresh_cbs;
+                refresh_cbs = [];
+                _.each(callbacks, it => {
                     it.scb && it.scb(r)
                 });
-                refresh_cbs = []
             })
             .catch(e => {
                 user.is_refresh_process = false;
-                _.each(refresh_cbs, it => {
+                const callbacks = refresh_cbs;
+                refresh_cbs = [];
+                _.each(callbacks, it => {
                     it.ecb && it.ecb(e)
                 });
-                refresh_cbs = []
             })
     },
     password_update(pass_item, scb, ecb) {

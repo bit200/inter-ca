@@ -205,7 +205,7 @@ function CourseQuiz(props, ref) {
         let opts = {question: questionId || 0, _id: moduleId, cd: new Date().getTime()};
         setPubQuizes([])
         setLoadError(false)
-        global.http.get('/load-quizes-by-module', opts).then((r) => {
+        global.http.get('/load-quizes-by-module', opts, {wo_notify: true}).then((r) => {
             setLoading(false)
             //console.log("qqqqq LOADED INFORMATIONNNNNNNNN",);
             let items = [...r.quizes || []]

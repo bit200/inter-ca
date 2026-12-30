@@ -54,7 +54,7 @@ function CourseDetails(props) {
         // console.log("qqqqq rrrrrrr4444444444444 1.0");
         Promise.all([
             global.http.get("/get-my-course-details", {_id: CustomStorage.getId()}),
-            global.http.get('/my-weekly-plan').catch(() => null),
+            global.http.get('/my-weekly-plan', {}, {wo_notify: true}).catch(() => null),
         ])
             .then(([r, planData]) => {
                 // console.log("qqqqq rrrrrrr4444444444444 2.0");

@@ -37,12 +37,11 @@ const ajax = function _ajax(method, url, params, scb, ecb) {
   xhr.setRequestHeader('Content-Type', 'application/json');
   xhr.setRequestHeader('Authorization', user.get_token());
 
-  xhr.onreadystatechange = function (oEvent) {
-    if (xhr.status === 0) {
-      ecb &&
-      ecb(xhr.status, 'Server is not responding. Please try again later');
+  xhr.addEventListener('error', () => {
+    if (ecb) {
+      ecb({message: 'Server is not responding. Please try again later'}, 0);
     }
-  };
+  });
 
   xhr.addEventListener(
     'load',
@@ -87,12 +86,13 @@ const http = {
     //   NProgress.start();
     // }
 
-    let iter_count = 0;
+    let retried = false;
 
     return new Promise((resolve, reject) => {
       iter()
 
       function iter() {
+        const requestToken = user.get_token();
         ajax(
           method,
           `${params.domain || window.env.domain}${params.wo_prefix ? '' : '/api'}${url}`,
@@ -118,33 +118,30 @@ const http = {
             //   NProgress.done();
             // }
             if (code === 401 && !params.no_logout) {
-              // console.log('........ ## urlrlrlrlrlrlr', url);
-              return user.logout();
-            } else if ((code === 402 || code === 403) && !params.no_refresh && !params.no_logout) {
-      
-              console.log("qqqqq error 403", code);
-              if (iter_count < 5) {
-
-                // console.log('*........ ## truelly');
-                // console.log('*........ ## truelly');
-                return user.on_refresh_token(() => {
-                  console.log("qqqqq user refresh token", );
-                  console.log("qqqqq user refresh token", );
-                  // console.log('*........ ## token getting');
-                  // console.log('........ ## REFreSH TOKEN succ');
-                  iter()
-                }, e => {
-                  // console.log('*........ ## token refreshhhhhhhhh');
-                  // console.log('........ ## eeee', e);
-                })
-              }
-
-            } else {
-              if (!params.wo_notify && !params.no_refresh) {
-                notify.error(e.msg || e.error || e.message || e.errmsg || 'An Error please try again later')
-              }
-
+              user.logout();
+              reject(e);
+              return;
             }
+
+            if ((code === 402 || code === 403) && !params.no_refresh && !params.no_logout && !retried && !(e && typeof e === 'object' && e.error)) {
+              retried = true;
+              if (requestToken !== user.get_token()) {
+                iter();
+                return;
+              }
+
+              user.on_refresh_token(() => {
+                iter();
+              }, refreshError => {
+                reject(refreshError || e);
+              });
+              return;
+            }
+
+            if (!params.wo_notify && !params.no_refresh) {
+              notify.error(e.msg || e.error || e.message || e.errmsg || 'An Error please try again later');
+            }
+
             reject(e);
 
           },
